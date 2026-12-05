@@ -786,3 +786,131 @@ function drawConduits() {
         // Inner plasma/steam flow line
         ctx.strokeStyle = autoclave.sterilized ? "#34d399" : (active ? stateInfo.color : "#475569");
         ctx.lineWidth = 4;
+        if (active) {
+            ctx.shadowColor = stateInfo.glow;
+            ctx.shadowBlur = 8;
+        }
+        ctx.beginPath();
+        ctx.moveTo(valve.x, valve.y);
+        ctx.lineTo(targetX, valve.y);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+// Draw steam valves
+function drawValves() {
+    const nearest = gameRunning && !gameOver ? getNearestValve() : null;
+
+    for (let valve of valves) {
+        const stateInfo = VALVE_STATES[valve.state];
+        const autoclave = autoclaves[valve.autoclaveId];
+        const isHighlighted = (nearest && nearest.id === valve.id) || hoveredValveId === valve.id;
+
+        ctx.save();
+        if (isHighlighted) {
+            ctx.shadowColor = "#99f6e4";
+            ctx.shadowBlur = 14;
+        } else {
+            ctx.shadowColor = stateInfo.glow;
+            ctx.shadowBlur = 6;
+        }
+
+        // Valve wheel body
+        ctx.fillStyle = "#162429";
+        ctx.beginPath();
+        ctx.arc(valve.x, valve.y, valve.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = isHighlighted ? "#e2fff9" : stateInfo.color;
+        ctx.lineWidth = isHighlighted ? 3 : 2.5;
+        ctx.stroke();
+
+        // Valve spokes rotated by state
+        const angle = (valve.state * Math.PI) / 3;
+        ctx.strokeStyle = stateInfo.color;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+            const a = angle + (i * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(valve.x + Math.cos(a) * (valve.radius - 3), valve.y + Math.sin(a) * (valve.radius - 3));
+            ctx.lineTo(valve.x - Math.cos(a) * (valve.radius - 3), valve.y - Math.sin(a) * (valve.radius - 3));
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // State badge below valve
+        ctx.textAlign = "center";
+        ctx.font = "bold 10px Arial";
+        ctx.fillStyle = stateInfo.color;
+        ctx.fillText(stateInfo.name, valve.x, valve.y + valve.radius + 12);
+
+        if (isHighlighted && autoclave && !autoclave.sterilized) {
+            const inRange = isPlayerNearValve(valve);
+            ctx.fillStyle = inRange ? "#e6fffa" : "#fca5a5";
+            ctx.font = "bold 10px Arial";
+            ctx.fillText(inRange ? "[E / CLICK]" : "TOO FAR", valve.x, valve.y - valve.radius - 7);
+        }
+        ctx.textAlign = "left";
+    }
+}
+
+// Draw plasma-conduit autoclave assemblies & sealed trays
+function drawAutoclaves() {
+    for (let a of autoclaves) {
+        const inBand = a.pressure >= a.safeMin && a.pressure <= a.safeMax;
+        const overPressure = a.pressure > a.safeMax;
+
+        ctx.save();
+        // Chamber housing
+        ctx.shadowColor = a.sterilized ? "#34d399" : (overPressure ? "#ef4444" : (inBand ? "#2dd4bf" : "#0f172a"));
+        ctx.shadowBlur = a.sterilized || inBand || overPressure ? 12 : 4;
+
+        const bodyGrad = ctx.createLinearGradient(a.x, a.y, a.x, a.y + a.height);
+        bodyGrad.addColorStop(0, "#33474d");
+        bodyGrad.addColorStop(1, "#182428");
+        ctx.fillStyle = bodyGrad;
+        ctx.fillRect(a.x, a.y, a.width, a.height);
+        ctx.restore();
+
+        ctx.strokeStyle = a.sterilized ? "#34d399" : (overPressure ? "#f87171" : (inBand ? "#5eead4" : "#64748b"));
+        ctx.lineWidth = 2;
+        ctx.strokeRect(a.x, a.y, a.width, a.height);
+
+        // Sealed tray window inside chamber
+        ctx.fillStyle = a.sterilized ? "rgba(52, 211, 153, 0.25)" : "rgba(15, 23, 42, 0.75)";
+        ctx.fillRect(a.x + 8, a.y + 14, a.width - 16, 14);
+        ctx.strokeStyle = a.sterilized ? "#6ee7b7" : "#475569";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(a.x + 8, a.y + 14, a.width - 16, 14);
+
+        // Label
+        ctx.textAlign = "center";
+        ctx.font = "bold 10px Arial";
+        ctx.fillStyle = a.sterilized ? "#6ee7b7" : "#cbd5e1";
+        ctx.fillText(a.sterilized ? a.label + " OK" : a.label + " " + Math.round(a.pressure) + " PSI", a.x + a.width / 2, a.y + 11);
+
+        // Pressure bar with safe band marker
+        const barX = a.x + 6;
+        const barY = a.y + 32;
+        const barW = a.width - 12;
+        const barH = 7;
+
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(barX, barY, barW, barH);
+
+        // Safe pressure band highlight
+        const safeStart = barX + (a.safeMin / 100) * barW;
+        const safeWidth = ((a.safeMax - a.safeMin) / 100) * barW;
+        ctx.fillStyle = "rgba(52, 211, 153, 0.35)";
+        ctx.fillRect(safeStart, barY, safeWidth, barH);
+
+        // Current pressure fill
+        ctx.fillStyle = a.sterilized ? "#34d399" : (overPressure ? "#ef4444" : (inBand ? "#2dd4bf" : "#60a5fa"));
+        ctx.fillRect(barX, barY, (a.pressure / 100) * barW, barH);
+
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(barX, barY, barW, barH);
+
