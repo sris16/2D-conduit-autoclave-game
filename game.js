@@ -488,3 +488,78 @@ function moveHazards(dt) {
             message.textContent = "VOLTAGE SURGE HIT! -3s & conduit pressure spiked!";
             updateHUD();
 
+            if (timeLeft <= 0) {
+                loseGame();
+                return;
+            }
+        }
+    }
+}
+
+// Valve & Autoclave cycle logic
+function isPlayerNearValve(valve) {
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    return Math.hypot(px - valve.x, py - valve.y) <= VALVE_INTERACT_RANGE;
+}
+
+function getNearestValve() {
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    let best = null;
+    let bestDist = VALVE_INTERACT_RANGE;
+
+    for (let valve of valves) {
+        const d = Math.hypot(px - valve.x, py - valve.y);
+        if (d <= bestDist) {
+            best = valve;
+            bestDist = d;
+        }
+    }
+    return best;
+}
+
+function cycleValve(valve) {
+    valve.state = (valve.state + 1) % VALVE_STATES.length;
+    const stateInfo = VALVE_STATES[valve.state];
+    const autoclave = autoclaves[valve.autoclaveId];
+    playSound("valve");
+    if (autoclave && !autoclave.sterilized) {
+        message.textContent = autoclave.label + " steam valve set to " + stateInfo.name + " (Safe band: " + autoclave.safeMin + "-" + autoclave.safeMax + " PSI).";
+    }
+}
+
+function updateAutoclaves(dt) {
+    for (let valve of valves) {
+        const autoclave = autoclaves[valve.autoclaveId];
+        if (!autoclave || autoclave.sterilized) continue;
+
+        const rate = VALVE_STATES[valve.state].rate;
+        autoclave.pressure = Math.max(0, Math.min(100, autoclave.pressure + rate * dt));
+
+        if (autoclave.pressure >= 100) {
+            // Emergency blowoff on overpressure
+            autoclave.pressure = 30;
+            autoclave.sterilization = Math.max(0, autoclave.sterilization - 35);
+            valve.state = 0;
+            playSound("hazard");
+            message.textContent = autoclave.label + " OVERPRESSURE BLOWOFF! Cycle valve to regulate PSI.";
+            continue;
+        }
+
+        if (autoclave.pressure >= autoclave.safeMin && autoclave.pressure <= autoclave.safeMax) {
+            autoclave.sterilization = Math.min(100, autoclave.sterilization + 25 * dt);
+            if (autoclave.sterilization >= 100) {
+                autoclave.sterilized = true;
+                valve.state = 0;
+                collected++;
+                score += 25;
+                playSound("sterilize");
+                updateHUD();
+                if (collected === autoclaves.length) {
+                    message.textContent = "All sealed trays sterilized! Proceed to the AIRLOCK!";
+                } else {
+                    message.textContent = autoclave.label + " sealed tray STERILIZED! (" + collected + "/" + autoclaves.length + ")";
+                }
+            }
+        }
