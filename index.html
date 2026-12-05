@@ -1,22 +1,89 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>G1064 - Conduit Autoclave</title>
+
+    <!-- Connect CSS -->
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
     <div class="game-container">
+
         <header>
             <h1>G1064: CONDUIT AUTOCLAVE</h1>
+            <p>Cycle steam valves around plasma-conduit autoclaves to sterilize sealed trays within safe pressure bands.</p>
         </header>
+
+        <!-- Game Information -->
+        <div class="game-info">
+
+            <div class="info-box">
+                <span>LEVEL</span>
+                <h2 id="level">1</h2>
+            </div>
+
+            <div class="info-box">
+                <span>SCORE</span>
+                <h2 id="score">0</h2>
+            </div>
+
+            <div class="info-box">
+                <span>TIME</span>
+                <h2 id="timer">60</h2>
+            </div>
+
+            <div class="info-box">
+                <span>TRAYS STERILIZED</span>
+                <h2 id="objectives">0 / 3</h2>
+            </div>
+
+        </div>
+
+        <!-- Game Canvas -->
         <div class="canvas-container">
+
             <canvas id="gameCanvas" width="800" height="450">
                 Your browser does not support Canvas.
             </canvas>
+
         </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+
+            <h2>How to Play</h2>
+
+            <p>Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to navigate the relay trenches.</p>
+            <p>Press <strong>E</strong> / <strong>Space</strong> near a steam valve—or <strong>click</strong> a valve directly—to cycle flow (<code>VENT</code> / <code>LOW</code> / <code>HIGH</code>).</p>
+            <p>Keep each autoclave's pressure inside the <strong>green safe band</strong> to sterilize all 3 sealed trays, then reach the airlock.</p>
+
+        </div>
+
+        <!-- Game Buttons -->
+        <div class="buttons">
+
+            <button id="startBtn">START GAME</button>
+
+            <button id="restartBtn">RESTART</button>
+
+            <button id="soundBtn" type="button" aria-pressed="true">SOUND: ON</button>
+
+        </div>
+
+        <!-- Game Message -->
+        <div id="gameMessage">
+            Welcome to Conduit Autoclave!
+        </div>
+
     </div>
+
+    <!-- Connect JavaScript -->
     <script src="game.js"></script>
+
 </body>
 </html>
