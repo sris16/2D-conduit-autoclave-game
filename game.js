@@ -294,14 +294,7 @@ canvas.addEventListener("click", function (e) {
     const pt = getCanvasPoint(e);
     const valve = findValveAtPoint(pt.x, pt.y);
     if (valve) {
-        if (isPlayerNearValve(valve)) {
-            cycleValve(valve);
-        } else {
-            const autoclave = autoclaves[valve.autoclaveId];
-            const label = autoclave ? autoclave.label : "that";
-            message.textContent = "Move closer to the " + label + " valve to cycle it!";
-            playSound("bump");
-        }
+        cycleValve(valve);
     }
 });
 
@@ -847,10 +840,9 @@ function drawValves() {
         ctx.fillText(stateInfo.name, valve.x, valve.y + valve.radius + 12);
 
         if (isHighlighted && autoclave && !autoclave.sterilized) {
-            const inRange = isPlayerNearValve(valve);
-            ctx.fillStyle = inRange ? "#e6fffa" : "#fca5a5";
+            ctx.fillStyle = "#e6fffa";
             ctx.font = "bold 10px Arial";
-            ctx.fillText(inRange ? "[E / CLICK]" : "TOO FAR", valve.x, valve.y - valve.radius - 7);
+            ctx.fillText("[E / CLICK]", valve.x, valve.y - valve.radius - 7);
         }
         ctx.textAlign = "left";
     }
@@ -1062,3 +1054,191 @@ function drawGame() {
     drawBackground();
     drawConduits();
     drawObstacles();
+    drawAutoclaves();
+    drawValves();
+    drawHazards();
+    drawFarSideIndicators();
+    drawFog();
+    drawPlayer();
+    drawTutorialHint();
+}
+
+// Timer
+function updateTimer() {
+    if (!gameRunning || gameOver || levelChanging) return;
+
+    timeLeft--;
+    updateHUD();
+
+    if (timeLeft <= 0) {
+        loseGame();
+    }
+}
+
+// Mission completed screen
+function winGame() {
+    if (gameOver) return;
+
+    gameRunning = false;
+    gameOver = true;
+    levelChanging = false;
+
+    cancelAnimationFrame(animationId);
+    clearInterval(timerInterval);
+
+    message.textContent = "CONGRATULATIONS! BOTH LEVELS COMPLETED!";
+    playSound("win");
+    stopAmbient();
+
+    drawGame();
+
+    // Dark victory panel
+    ctx.fillStyle = "rgba(0, 0, 0, 0.92)";
+    ctx.fillRect(80, 110, 640, 230);
+
+    ctx.strokeStyle = "#42ffb0";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(80, 110, 640, 230);
+
+    // Heading
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#42ffb0";
+    ctx.font = "bold 36px Arial";
+
+    ctx.fillText("MISSION COMPLETED!", 400, 175);
+
+    // Final score
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 26px Arial";
+
+    ctx.fillText("Final Score: " + score, 400, 225);
+
+    // Congratulations message
+    ctx.fillStyle = "#42dcff";
+    ctx.font = "20px Arial";
+
+    ctx.fillText("You completed both levels!", 400, 270);
+
+    ctx.fillStyle = "#ffd700";
+    ctx.font = "17px Arial";
+
+    ctx.fillText("All sealed trays sterilized. Substation secured!", 400, 310);
+
+    ctx.textAlign = "left";
+}
+
+// Game over screen
+function loseGame() {
+    if (gameOver) return;
+
+    gameRunning = false;
+    gameOver = true;
+
+    cancelAnimationFrame(animationId);
+    clearInterval(timerInterval);
+
+    message.textContent = "TIME UP! Press Restart to try again.";
+    playSound("lose");
+    stopAmbient();
+
+    drawGame();
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.90)";
+    ctx.fillRect(120, 150, 560, 150);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ff5252";
+    ctx.font = "bold 36px Arial";
+
+    ctx.fillText("GAME OVER!", 400, 210);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "22px Arial";
+
+    ctx.fillText("Your Score: " + score, 400, 255);
+
+    ctx.textAlign = "left";
+}
+
+// Main game loop
+function gameLoop(timestamp) {
+    if (!gameRunning || gameOver) return;
+
+    const now = timestamp || performance.now();
+    const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 1 / 60;
+    lastFrameTime = now;
+
+    movePlayer(dt);
+
+    if (currentLevel === 2) {
+        moveHazards(dt);
+    }
+
+    updateAutoclaves(dt);
+
+    drawGame();
+
+    checkExit();
+
+    if (gameRunning && !gameOver) {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+// Start game loop and timer
+function startGameLoop() {
+    if (gameOver) return;
+
+    gameRunning = true;
+    lastFrameTime = 0;
+
+    cancelAnimationFrame(animationId);
+
+    animationId = requestAnimationFrame(gameLoop);
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+// Start button
+function startGame() {
+    if (gameRunning || gameOver) return;
+
+    message.textContent = "Cycle steam valves [E / Click] to sterilize all 3 sealed trays!";
+    ensureAudio();
+    startAmbient();
+
+    startGameLoop();
+}
+
+// Restart game immediately
+function restartGame() {
+    cancelAnimationFrame(animationId);
+    clearInterval(timerInterval);
+
+    gameRunning = false;
+    gameOver = false;
+    levelChanging = false;
+    keys = {};
+
+    score = 0;
+
+    setupLevel1();
+
+    message.textContent = "Restarted! Cycle steam valves [E / Click] to sterilize all 3 trays.";
+    ensureAudio();
+    startAmbient();
+    startGameLoop();
+}
+
+// Button events
+startBtn.addEventListener("click", startGame);
+restartBtn.addEventListener("click", restartGame);
+soundBtn.addEventListener("click", toggleSound);
+
+// Initial game setup
+setupLevel1();
+drawGame();
+
+message.textContent = "Press Start to begin your mission.";
+updateSoundButton();
