@@ -670,3 +670,119 @@ function drawBackground() {
     ctx.restore();
     ctx.strokeStyle = exitUnlocked ? "#66ffc3" : "#fbbf24";
     ctx.lineWidth = 2;
+    ctx.strokeRect(exit.x + 3, exit.y + 3, exit.width - 6, exit.height - 6);
+    ctx.fillStyle = exitUnlocked ? "#d9fff0" : "#fde68a";
+    ctx.fillRect(exit.x + 8, exit.y + 17, 24, 2);
+    ctx.fillRect(exit.x + 8, exit.y + 24, 24, 2);
+    ctx.fillStyle = exitUnlocked ? ("rgba(87, 255, 187, " + pulse + ")") : "rgba(251, 191, 36, 0.85)";
+    ctx.beginPath();
+    ctx.arc(exit.x + exit.width / 2, exit.y + 10, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = exitUnlocked ? "#c8ffe8" : "#fef3c7";
+    ctx.font = "bold 10px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(exitUnlocked ? "AIRLOCK" : "LOCKED", exit.x + exit.width / 2, exit.y + 60);
+    ctx.textAlign = "left";
+}
+
+// Draw walls
+function drawObstacles() {
+    for (let wall of obstacles) {
+        const metal = ctx.createLinearGradient(wall.x, wall.y, wall.x, wall.y + wall.height);
+        metal.addColorStop(0, "#a2afb0");
+        metal.addColorStop(0.18, "#65777a");
+        metal.addColorStop(0.5, "#435356");
+        metal.addColorStop(1, "#263337");
+        ctx.fillStyle = metal;
+        ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+        ctx.fillStyle = "rgba(225, 238, 231, 0.32)";
+        ctx.fillRect(wall.x + 3, wall.y + 3, Math.max(0, wall.width - 6), 2);
+        ctx.strokeStyle = "#b4c2bd";
+        ctx.strokeRect(wall.x, wall.y, wall.width, wall.height);
+        const boltPositions = wall.width > wall.height
+            ? [[wall.x + 6, wall.y + wall.height / 2], [wall.x + wall.width - 6, wall.y + wall.height / 2]]
+            : [[wall.x + wall.width / 2, wall.y + 6], [wall.x + wall.width / 2, wall.y + wall.height - 6]];
+        boltPositions.forEach(function (bolt) {
+            ctx.fillStyle = "#d4dfd9";
+            ctx.beginPath();
+            ctx.arc(bolt[0], bolt[1], 2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+}
+
+// Draw arcing voltage surges
+function drawHazards() {
+    const t = performance.now();
+    for (let hazard of hazards) {
+        const cx = hazard.x + hazard.width / 2;
+        const cy = hazard.y + hazard.height / 2;
+        const r = hazard.width / 2;
+
+        ctx.save();
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 16;
+
+        // Outer electric aura
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 2 + Math.sin(t / 90 + hazard.x) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Plasma core
+        const core = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+        core.addColorStop(0, "#ffffff");
+        core.addColorStop(0.45, "#38bdf8");
+        core.addColorStop(1, "#1d4ed8");
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crackling lightning arcs
+        ctx.strokeStyle = "#e0f2fe";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++) {
+            const baseAngle = (t / 140) + (i * Math.PI) / 2;
+            const midX = cx + Math.cos(baseAngle + 0.25) * (r * 0.7);
+            const midY = cy + Math.sin(baseAngle - 0.25) * (r * 0.7);
+            const endX = cx + Math.cos(baseAngle) * (r + 7);
+            const endY = cy + Math.sin(baseAngle) * (r + 7);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(midX, midY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+}
+
+// Draw plasma-conduit pipes connecting steam valves to autoclaves
+function drawConduits() {
+    for (let valve of valves) {
+        const autoclave = autoclaves[valve.autoclaveId];
+        if (!autoclave) continue;
+
+        const targetX = autoclave.x + autoclave.width / 2;
+        const targetY = autoclave.y + autoclave.height / 2;
+        const stateInfo = VALVE_STATES[valve.state];
+        const active = !autoclave.sterilized && valve.state > 0;
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Outer pipe casing
+        ctx.strokeStyle = "#2b3d42";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(valve.x, valve.y);
+        ctx.lineTo(targetX, valve.y);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+
+        // Inner plasma/steam flow line
+        ctx.strokeStyle = autoclave.sterilized ? "#34d399" : (active ? stateInfo.color : "#475569");
+        ctx.lineWidth = 4;
