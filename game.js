@@ -139,3 +139,103 @@ function playNoise(duration, volume, cutoff) {
     source.start(now);
 }
 
+function playSound(name) {
+    if (!soundEnabled) return;
+    if (name === "valve") {
+        playTone(320, 0.09, "triangle", 0.08, 520);
+        playNoise(0.06, 0.03, 1200);
+    } else if (name === "sterilize") {
+        playTone(587, 0.14, "sine", 0.09, 880);
+        setTimeout(function () { playTone(880, 0.22, "sine", 0.08, 1318); }, 90);
+    } else if (name === "step") {
+        playNoise(0.045, 0.018, 500);
+    } else if (name === "bump") {
+        playTone(115, 0.12, "triangle", 0.08, 65);
+        playNoise(0.09, 0.035, 380);
+    } else if (name === "hazard") {
+        playTone(190, 0.32, "sawtooth", 0.12, 72);
+        playNoise(0.2, 0.06, 700);
+    } else if (name === "level") {
+        playTone(440, 0.18, "sine", 0.07, 660);
+        setTimeout(function () { playTone(660, 0.25, "sine", 0.07, 880); }, 150);
+    } else if (name === "win") {
+        playTone(523, 0.32, "sine", 0.08, 784);
+        setTimeout(function () { playTone(659, 0.36, "sine", 0.08, 988); }, 180);
+        setTimeout(function () { playTone(784, 0.55, "sine", 0.08, 1175); }, 360);
+    } else if (name === "lose") {
+        playTone(250, 0.55, "triangle", 0.1, 90);
+    }
+}
+
+function startAmbient() {
+    if (!ensureAudio()) return;
+    if (!ambientStarted) {
+        const hum = audioContext.createOscillator();
+        const humGain = audioContext.createGain();
+        const hiss = audioContext.createBufferSource();
+        const hissFilter = audioContext.createBiquadFilter();
+        const hissGain = audioContext.createGain();
+        const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
+        const noiseSamples = noiseBuffer.getChannelData(0);
+
+        for (let i = 0; i < noiseSamples.length; i++) {
+            noiseSamples[i] = Math.random() * 2 - 1;
+        }
+
+        hum.type = "triangle";
+        hum.frequency.value = 54;
+        humGain.gain.value = 0;
+        hiss.buffer = noiseBuffer;
+        hiss.loop = true;
+        hissFilter.type = "lowpass";
+        hissFilter.frequency.value = 420;
+        hissGain.gain.value = 0;
+        hum.connect(humGain);
+        humGain.connect(masterGain);
+        hiss.connect(hissFilter);
+        hissFilter.connect(hissGain);
+        hissGain.connect(masterGain);
+        hum.start();
+        hiss.start();
+        ambientNodes = [{ source: hum, gain: humGain }, { source: hiss, gain: hissGain }];
+        ambientStarted = true;
+    }
+
+    ambientNodes.forEach(function (node, index) {
+        node.gain.gain.cancelScheduledValues(audioContext.currentTime);
+        node.gain.gain.setTargetAtTime(index === 0 ? 0.035 : 0.012, audioContext.currentTime, 0.35);
+    });
+}
+
+function stopAmbient() {
+    if (!audioContext || !ambientStarted) return;
+    ambientNodes.forEach(function (node) {
+        node.gain.gain.cancelScheduledValues(audioContext.currentTime);
+        node.gain.gain.setTargetAtTime(0, audioContext.currentTime, 0.2);
+    });
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    updateSoundButton();
+    if (soundEnabled) {
+        ensureAudio();
+        if (gameRunning) startAmbient();
+    } else {
+        stopAmbient();
+        if (masterGain && audioContext) {
+            masterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+        }
+    }
+    if (soundEnabled && masterGain && audioContext) {
+        masterGain.gain.setTargetAtTime(0.7, audioContext.currentTime, 0.04);
+    }
+}
+
+// Keyboard and mouse controls
+document.addEventListener("keydown", function (e) {
+    const key = e.key.toLowerCase();
+    keys[key] = true;
+
+    if ((key === "e" || key === " ") && !e.repeat && gameRunning && !gameOver && !levelChanging) {
+        if (key === " ") e.preventDefault();
