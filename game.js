@@ -381,3 +381,21 @@ function setupLevel2() {
 
 // Update score and level information
 function updateHUD() {
+    levelText.textContent = currentLevel;
+    scoreText.textContent = score;
+    timerText.textContent = timeLeft;
+    objectivesText.textContent = collected + "/3";
+}
+
+// Collision detection
+function isColliding(a, b) {
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+}
+
+function collidesWithSolid(rect) {
+    for (let wall of obstacles) {
