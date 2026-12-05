@@ -1002,3 +1002,63 @@ function drawFarSideIndicators() {
         ctx.textAlign = "left";
         ctx.fillStyle = "#e2e8f0";
         ctx.font = "bold 10px Arial";
+        ctx.fillText(a.label, panelX + 24, rowY + 9);
+
+        ctx.fillStyle = a.sterilized ? "#6ee7b7" : "#94a3b8";
+        ctx.font = "9px Arial";
+        ctx.fillText(a.sterilized ? "DONE" : Math.round(a.pressure) + " PSI", panelX + 10, rowY + 23);
+    });
+    ctx.restore();
+}
+
+// Level 1 controlled tutorial overlay hint
+function drawTutorialHint() {
+    if (currentLevel !== 1 || collected >= autoclaves.length) return;
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 29, 34, 0.82)";
+    ctx.fillRect(18, 18, 250, 26);
+    ctx.strokeStyle = "#2dd4bf";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(18, 18, 250, 26);
+    ctx.fillStyle = "#ccfbf1";
+    ctx.font = "bold 11px Arial";
+    ctx.fillText("TUTORIAL: Cycle valves [E/Click] -> green band", 26, 35);
+    ctx.restore();
+}
+
+// Drifting fog rolling in from the far side in Level 2
+function drawFog() {
+    if (currentLevel !== 2) return;
+
+    const totalTime = 80;
+    const fogProgress = Math.max(0.08, Math.min(1, (totalTime - timeLeft) / totalTime));
+    const fogStartX = canvas.width - (140 + fogProgress * 460);
+    const drift = Math.sin(performance.now() / 1100) * 14;
+
+    ctx.save();
+    const fogGrad = ctx.createLinearGradient(fogStartX, 0, canvas.width, 0);
+    fogGrad.addColorStop(0, "rgba(18, 30, 36, 0)");
+    fogGrad.addColorStop(0.35, "rgba(130, 165, 175, " + (0.28 + fogProgress * 0.35).toFixed(2) + ")");
+    fogGrad.addColorStop(1, "rgba(155, 190, 200, " + (0.45 + fogProgress * 0.5).toFixed(2) + ")");
+
+    ctx.fillStyle = fogGrad;
+    ctx.fillRect(fogStartX, 0, canvas.width - fogStartX, canvas.height);
+
+    // Animated drifting mist wisps over the far-side indicators
+    for (let i = 0; i < 4; i++) {
+        const wispY = 45 + i * 105 + Math.cos(performance.now() / 1400 + i) * 12;
+        const wispX = canvas.width - 110 - fogProgress * 120 + drift * (i % 2 === 0 ? 1 : -1);
+        const wisp = ctx.createRadialGradient(wispX, wispY, 10, wispX, wispY, 110);
+        wisp.addColorStop(0, "rgba(185, 215, 222, " + (0.25 + fogProgress * 0.45).toFixed(2) + ")");
+        wisp.addColorStop(1, "rgba(185, 215, 222, 0)");
+        ctx.fillStyle = wisp;
+        ctx.fillRect(wispX - 110, wispY - 110, 220, 220);
+    }
+    ctx.restore();
+}
+
+// Draw the game
+function drawGame() {
+    drawBackground();
+    drawConduits();
+    drawObstacles();
