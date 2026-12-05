@@ -64,3 +64,78 @@ let exit = {
     height: 80
 };
 
+function updateSoundButton() {
+    soundBtn.textContent = soundEnabled ? "SOUND: ON" : "SOUND: OFF";
+    soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+}
+
+function ensureAudio() {
+    if (!soundEnabled) return false;
+    if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+            soundEnabled = false;
+            updateSoundButton();
+            message.textContent = "Audio is not supported by this browser.";
+            return false;
+        }
+
+        audioContext = new AudioContextClass();
+        masterGain = audioContext.createGain();
+        masterGain.gain.value = 0.7;
+        masterGain.connect(audioContext.destination);
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume().catch(function (error) {
+            console.warn("Game audio could not be resumed:", error);
+        });
+    }
+    return true;
+}
+
+function playTone(frequency, duration, type, volume, endFrequency) {
+    if (!ensureAudio()) return;
+
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = type || "sine";
+    oscillator.frequency.setValueAtTime(frequency, now);
+    if (endFrequency) {
+        oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume || 0.08, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(masterGain);
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.02);
+}
+
+function playNoise(duration, volume, cutoff) {
+    if (!ensureAudio()) return;
+
+    const sampleCount = Math.ceil(audioContext.sampleRate * duration);
+    const buffer = audioContext.createBuffer(1, sampleCount, audioContext.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+        samples[i] = Math.random() * 2 - 1;
+    }
+
+    const source = audioContext.createBufferSource();
+    const filter = audioContext.createBiquadFilter();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    source.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.value = cutoff || 900;
+    gain.gain.setValueAtTime(volume || 0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+    source.start(now);
+}
+
