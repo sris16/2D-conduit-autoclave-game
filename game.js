@@ -598,3 +598,75 @@ function checkExit() {
     }
 
     else if (currentLevel === 2) {
+        winGame();
+    }
+}
+
+// Industrial background
+function drawBackground() {
+    const floor = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    floor.addColorStop(0, "#25313a");
+    floor.addColorStop(0.55, "#1c2831");
+    floor.addColorStop(1, "#27343a");
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Floor grid
+    ctx.strokeStyle = "rgba(142, 165, 172, 0.12)";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y < canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+    }
+
+    // Broad steel floor panels, rivets, and fixed perimeter rails.
+    ctx.strokeStyle = "rgba(8, 14, 18, 0.45)";
+    ctx.lineWidth = 2;
+    for (let x = 160; x < canvas.width; x += 160) {
+        ctx.beginPath();
+        ctx.moveTo(x, 12);
+        ctx.lineTo(x, canvas.height - 12);
+        ctx.stroke();
+        for (let y = 28; y < canvas.height - 20; y += 80) {
+            ctx.fillStyle = "rgba(186, 202, 202, 0.4)";
+            ctx.beginPath();
+            ctx.arc(x + 7, y, 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    const rail = ctx.createLinearGradient(0, 0, 0, 12);
+    rail.addColorStop(0, "#68777b");
+    rail.addColorStop(0.35, "#344247");
+    rail.addColorStop(1, "#121a1d");
+    ctx.fillStyle = rail;
+    ctx.fillRect(0, 0, 800, 12);
+    ctx.fillRect(0, 438, 800, 12);
+    ctx.fillRect(0, 0, 12, 450);
+    ctx.fillRect(788, 0, 12, 450);
+
+    // Pressure-lock exit with locked/unlocked status lamp.
+    const exitUnlocked = autoclaves.length > 0 && collected >= autoclaves.length;
+    const pulse = 0.65 + Math.sin(performance.now() / 240) * 0.15;
+    ctx.save();
+    ctx.shadowColor = exitUnlocked ? "#37f3a5" : "#f59e0b";
+    ctx.shadowBlur = exitUnlocked ? (12 + pulse * 12) : 6;
+    const door = ctx.createLinearGradient(exit.x, exit.y, exit.x + exit.width, exit.y);
+    door.addColorStop(0, exitUnlocked ? "#123a32" : "#2c2419");
+    door.addColorStop(0.5, exitUnlocked ? "#198c68" : "#5c4524");
+    door.addColorStop(1, exitUnlocked ? "#102e2a" : "#241d15");
+    ctx.fillStyle = door;
+    ctx.fillRect(exit.x, exit.y, exit.width, exit.height);
+    ctx.restore();
+    ctx.strokeStyle = exitUnlocked ? "#66ffc3" : "#fbbf24";
+    ctx.lineWidth = 2;
