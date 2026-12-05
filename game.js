@@ -308,3 +308,35 @@ canvas.addEventListener("click", function (e) {
 // Level 1: Controlled tutorial room
 function setupLevel1() {
     currentLevel = 1;
+    player.x = 50;
+    player.y = 200;
+
+    collected = 0;
+    timeLeft = 75;
+    hazardGraceUntil = 0;
+    hoveredValveId = null;
+
+    obstacles = [
+        { x: 130, y: 170, width: 100, height: 20 },
+        { x: 320, y: 80, width: 20, height: 150 },
+        { x: 480, y: 235, width: 120, height: 20 }
+    ];
+
+    autoclaves = [
+        { id: 0, label: "A-1", x: 215, y: 48, width: 64, height: 54, pressure: 22, safeMin: 45, safeMax: 75, sterilization: 0, sterilized: false },
+        { id: 1, label: "A-2", x: 385, y: 318, width: 64, height: 54, pressure: 25, safeMin: 45, safeMax: 75, sterilization: 0, sterilized: false },
+        { id: 2, label: "A-3", x: 585, y: 58, width: 64, height: 54, pressure: 18, safeMin: 50, safeMax: 78, sterilization: 0, sterilized: false }
+    ];
+
+    valves = [
+        { id: 0, x: 135, y: 92, radius: 16, autoclaveId: 0, state: 0 },
+        { id: 1, x: 295, y: 345, radius: 16, autoclaveId: 1, state: 0 },
+        { id: 2, x: 485, y: 112, radius: 16, autoclaveId: 2, state: 0 }
+    ];
+
+    hazards = [];
+
+    updateHUD();
+}
+
+// Level 2: High-pressure finale
