@@ -399,3 +399,47 @@ function isColliding(a, b) {
 
 function collidesWithSolid(rect) {
     for (let wall of obstacles) {
+        if (isColliding(rect, wall)) return true;
+    }
+    for (let autoclave of autoclaves) {
+        if (isColliding(rect, autoclave)) return true;
+    }
+    return false;
+}
+
+// Player movement
+function movePlayer(dt) {
+    let oldX = player.x;
+    let oldY = player.y;
+    const step = player.speed * 60 * dt;
+    let moveX = 0;
+    let moveY = 0;
+
+    if (keys["arrowup"] || keys["w"]) moveY -= step;
+    if (keys["arrowdown"] || keys["s"]) moveY += step;
+    if (keys["arrowleft"] || keys["a"]) moveX -= step;
+    if (keys["arrowright"] || keys["d"]) moveX += step;
+
+    let bumped = false;
+
+    if (moveX !== 0) {
+        player.x = Math.max(12, Math.min(canvas.width - 12 - player.width, player.x + moveX));
+        if (collidesWithSolid(player)) {
+            player.x = oldX;
+            bumped = true;
+        }
+    }
+
+    if (moveY !== 0) {
+        player.y = Math.max(12, Math.min(canvas.height - 12 - player.height, player.y + moveY));
+        if (collidesWithSolid(player)) {
+            player.y = oldY;
+            bumped = true;
+        }
+    }
+
+    if (bumped && performance.now() > nextWallBumpAt) {
+        playSound("bump");
+        nextWallBumpAt = performance.now() + 450;
+    }
+
