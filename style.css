@@ -1,0 +1,46 @@
+
+/* GENERAL PAGE DESIGN */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(32, 83, 91, 0.3), transparent 55%),
+        linear-gradient(135deg, #080d12, #19252b 55%, #101a20);
+    color: white;
+    min-height: 100vh;
+    padding: 25px;
+}
+
+/* MAIN GAME CONTAINER */
+
+.game-container {
+    max-width: 1000px;
+    margin: auto;
+    text-align: center;
+}
+
+/* GAME TITLE */
+
+header {
+    margin-bottom: 25px;
+}
+
+header h1 {
+    font-size: 32px;
+    color: #86e6e2;
+    letter-spacing: 2px;
+    text-shadow: 0 0 18px rgba(58, 210, 204, 0.5);
+}
+
+header p {
+    margin-top: 10px;
+    color: #b8c8df;
+    font-size: 15px;
+}
+
