@@ -443,3 +443,48 @@ function movePlayer(dt) {
         nextWallBumpAt = performance.now() + 450;
     }
 
+    if ((player.x !== oldX || player.y !== oldY) && performance.now() > nextFootstepAt) {
+        playSound("step");
+        nextFootstepAt = performance.now() + 260;
+    }
+}
+
+// Move arcing voltage surges in Level 2
+function moveHazards(dt) {
+    for (let hazard of hazards) {
+        hazard.x += (hazard.dx || 0) * 60 * dt;
+        hazard.y += (hazard.dy || 0) * 60 * dt;
+
+        const minX = hazard.minX !== undefined ? hazard.minX : 240;
+        const maxX = hazard.maxX !== undefined ? hazard.maxX : 670;
+        const minY = hazard.minY !== undefined ? hazard.minY : 110;
+        const maxY = hazard.maxY !== undefined ? hazard.maxY : 360;
+
+        if (hazard.dx && (hazard.x < minX || hazard.x > maxX)) {
+            hazard.x = Math.max(minX, Math.min(maxX, hazard.x));
+            hazard.dx *= -1;
+        }
+        if (hazard.dy && (hazard.y < minY || hazard.y > maxY)) {
+            hazard.y = Math.max(minY, Math.min(maxY, hazard.y));
+            hazard.dy *= -1;
+        }
+
+        if (performance.now() > hazardGraceUntil && isColliding(player, hazard)) {
+            player.x = 50;
+            player.y = 200;
+
+            timeLeft = Math.max(0, timeLeft - 3);
+            hazardGraceUntil = performance.now() + 1000;
+            lastHazardHitAt = hazardGraceUntil;
+
+            // Voltage surge spikes unsterilized autoclaves slightly
+            for (let a of autoclaves) {
+                if (!a.sterilized) {
+                    a.pressure = Math.min(98, a.pressure + 8);
+                }
+            }
+
+            playSound("hazard");
+            message.textContent = "VOLTAGE SURGE HIT! -3s & conduit pressure spiked!";
+            updateHUD();
+
