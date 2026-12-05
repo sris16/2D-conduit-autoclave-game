@@ -239,3 +239,72 @@ document.addEventListener("keydown", function (e) {
 
     if ((key === "e" || key === " ") && !e.repeat && gameRunning && !gameOver && !levelChanging) {
         if (key === " ") e.preventDefault();
+        const nearest = getNearestValve();
+        if (nearest) {
+            cycleValve(nearest);
+        }
+    }
+
+    if (key === "r" && !e.repeat) {
+        restartGame();
+    }
+});
+
+document.addEventListener("keyup", function (e) {
+    keys[e.key.toLowerCase()] = false;
+});
+
+window.addEventListener("blur", function () {
+    keys = {};
+});
+
+function getCanvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+    };
+}
+
+function findValveAtPoint(px, py) {
+    for (let valve of valves) {
+        const dx = px - valve.x;
+        const dy = py - valve.y;
+        if (Math.hypot(dx, dy) <= valve.radius + 10) {
+            return valve;
+        }
+    }
+    return null;
+}
+
+canvas.addEventListener("mousemove", function (e) {
+    if (!gameRunning || gameOver) {
+        hoveredValveId = null;
+        canvas.style.cursor = "default";
+        return;
+    }
+    const pt = getCanvasPoint(e);
+    const valve = findValveAtPoint(pt.x, pt.y);
+    hoveredValveId = valve ? valve.id : null;
+    canvas.style.cursor = valve ? "pointer" : "default";
+});
+
+canvas.addEventListener("click", function (e) {
+    if (!gameRunning || gameOver || levelChanging) return;
+    const pt = getCanvasPoint(e);
+    const valve = findValveAtPoint(pt.x, pt.y);
+    if (valve) {
+        if (isPlayerNearValve(valve)) {
+            cycleValve(valve);
+        } else {
+            const autoclave = autoclaves[valve.autoclaveId];
+            const label = autoclave ? autoclave.label : "that";
+            message.textContent = "Move closer to the " + label + " valve to cycle it!";
+            playSound("bump");
+        }
+    }
+});
+
+// Level 1: Controlled tutorial room
+function setupLevel1() {
+    currentLevel = 1;
