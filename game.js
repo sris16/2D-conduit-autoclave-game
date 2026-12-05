@@ -294,7 +294,14 @@ canvas.addEventListener("click", function (e) {
     const pt = getCanvasPoint(e);
     const valve = findValveAtPoint(pt.x, pt.y);
     if (valve) {
-        cycleValve(valve);
+        if (isPlayerNearValve(valve)) {
+            cycleValve(valve);
+        } else {
+            const autoclave = autoclaves[valve.autoclaveId];
+            const label = autoclave ? autoclave.label : "that";
+            message.textContent = "Move closer to the " + label + " valve to cycle it!";
+            playSound("bump");
+        }
     }
 });
 
@@ -674,7 +681,7 @@ function drawBackground() {
     ctx.fillStyle = exitUnlocked ? "#c8ffe8" : "#fef3c7";
     ctx.font = "bold 10px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(exitUnlocked ? "AIRLOCK" : "LOCKED", exit.x + exit.width / 2, exit.y + 60);
+    ctx.fillText("AIRLOCK", exit.x + exit.width / 2, exit.y + 60);
     ctx.textAlign = "left";
 }
 
@@ -840,9 +847,10 @@ function drawValves() {
         ctx.fillText(stateInfo.name, valve.x, valve.y + valve.radius + 12);
 
         if (isHighlighted && autoclave && !autoclave.sterilized) {
-            ctx.fillStyle = "#e6fffa";
+            const inRange = isPlayerNearValve(valve);
+            ctx.fillStyle = inRange ? "#e6fffa" : "#fca5a5";
             ctx.font = "bold 10px Arial";
-            ctx.fillText("[E / CLICK]", valve.x, valve.y - valve.radius - 7);
+            ctx.fillText(inRange ? "[E / CLICK]" : "TOO FAR", valve.x, valve.y - valve.radius - 7);
         }
         ctx.textAlign = "left";
     }
