@@ -681,7 +681,7 @@ function drawBackground() {
     ctx.fillStyle = exitUnlocked ? "#c8ffe8" : "#fef3c7";
     ctx.font = "bold 10px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("AIRLOCK", exit.x + exit.width / 2, exit.y + 60);
+    ctx.fillText(exitUnlocked ? "AIRLOCK" : "LOCKED", exit.x + exit.width / 2, exit.y + 60);
     ctx.textAlign = "left";
 }
 
