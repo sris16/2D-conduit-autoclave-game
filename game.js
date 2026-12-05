@@ -914,3 +914,91 @@ function drawAutoclaves() {
         ctx.lineWidth = 1;
         ctx.strokeRect(barX, barY, barW, barH);
 
+        // Sterilization progress bar
+        const progY = a.y + 42;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(barX, progY, barW, 5);
+        ctx.fillStyle = a.sterilized ? "#34d399" : "#fbbf24";
+        ctx.fillRect(barX, progY, (a.sterilization / 100) * barW, 5);
+
+        ctx.textAlign = "left";
+    }
+}
+
+// Draw robot player
+function drawPlayer() {
+    const body = ctx.createLinearGradient(player.x, player.y + 10, player.x, player.y + 34);
+    body.addColorStop(0, "#73eaff");
+    body.addColorStop(0.45, "#149bc0");
+    body.addColorStop(1, "#07536f");
+    ctx.save();
+    ctx.shadowColor = "#20cfff";
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = body;
+    ctx.fillRect(player.x + 3, player.y + 10, 24, 22);
+
+    const helmet = ctx.createLinearGradient(player.x, player.y, player.x, player.y + 17);
+    helmet.addColorStop(0, "#f5fff9");
+    helmet.addColorStop(0.5, "#aabfc1");
+    helmet.addColorStop(1, "#60777c");
+    ctx.fillStyle = helmet;
+    ctx.fillRect(player.x + 2, player.y, 26, 17);
+    ctx.restore();
+    ctx.strokeStyle = "#d2e6df";
+    ctx.strokeRect(player.x + 2, player.y, 26, 17);
+    ctx.fillStyle = "#152238";
+    ctx.fillRect(player.x + 7, player.y + 5, 5, 5);
+    ctx.fillRect(player.x + 19, player.y + 5, 5, 5);
+    ctx.fillStyle = "#6efaff";
+    ctx.fillRect(player.x + 8, player.y + 6, 2, 2);
+    ctx.fillRect(player.x + 20, player.y + 6, 2, 2);
+    ctx.fillStyle = "#d3d9d3";
+    ctx.fillRect(player.x + 5, player.y + 32, 7, 3);
+    ctx.fillRect(player.x + 18, player.y + 32, 7, 3);
+
+    // Antenna
+    ctx.strokeStyle = "#00e5ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(player.x + 15, player.y);
+    ctx.lineTo(player.x + 15, player.y - 8);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff4081";
+    ctx.beginPath();
+    ctx.arc(player.x + 15, player.y - 9, 3, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+// Draw far-side target indicators (showing autoclave status on far right wall)
+function drawFarSideIndicators() {
+    const panelX = 720;
+    const panelY = 24;
+    const panelW = 62;
+    const panelH = 148;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(13, 24, 28, 0.88)";
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+    ctx.strokeStyle = "#45656a";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#88e5dd";
+    ctx.font = "bold 9px Arial";
+    ctx.fillText("TARGETS", panelX + panelW / 2, panelY + 14);
+
+    autoclaves.forEach(function (a, idx) {
+        const rowY = panelY + 28 + idx * 40;
+        const inBand = a.pressure >= a.safeMin && a.pressure <= a.safeMax;
+        const statusColor = a.sterilized ? "#34d399" : (a.pressure > a.safeMax ? "#f87171" : (inBand ? "#2dd4bf" : "#64748b"));
+
+        ctx.fillStyle = statusColor;
+        ctx.beginPath();
+        ctx.arc(panelX + 14, rowY + 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 10px Arial";
