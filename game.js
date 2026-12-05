@@ -563,3 +563,38 @@ function updateAutoclaves(dt) {
                 }
             }
         }
+    }
+}
+
+// Check exit
+function checkExit() {
+    if (!isColliding(player, exit)) return;
+
+    if (collected < autoclaves.length) {
+        if (performance.now() - lastHazardHitAt > 800) {
+            message.textContent = "Sterilize all " + autoclaves.length + " sealed trays before exiting!";
+        }
+        return;
+    }
+
+    if (currentLevel === 1 && !levelChanging) {
+        levelChanging = true;
+        gameRunning = false;
+
+        message.textContent = "LEVEL 1 COMPLETED! Loading Level 2...";
+        playSound("level");
+        stopAmbient();
+
+        cancelAnimationFrame(animationId);
+        clearInterval(timerInterval);
+
+        setTimeout(function () {
+            setupLevel2();
+            message.textContent = "LEVEL 2: Sterilize all 3 sealed trays and reach the airlock!";
+            levelChanging = false;
+            startAmbient();
+            startGameLoop();
+        }, 1500);
+    }
+
+    else if (currentLevel === 2) {
