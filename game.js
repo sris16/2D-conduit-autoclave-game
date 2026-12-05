@@ -340,3 +340,44 @@ function setupLevel1() {
 }
 
 // Level 2: High-pressure finale
+function setupLevel2() {
+    currentLevel = 2;
+    player.x = 50;
+    player.y = 200;
+
+    collected = 0;
+    timeLeft = 80;
+    hazardGraceUntil = 0;
+    hoveredValveId = null;
+
+    obstacles = [
+        { x: 170, y: 120, width: 20, height: 190 },
+        { x: 350, y: 40, width: 20, height: 160 },
+        { x: 350, y: 260, width: 20, height: 150 },
+        { x: 530, y: 130, width: 110, height: 20 },
+        { x: 530, y: 290, width: 110, height: 20 }
+    ];
+
+    autoclaves = [
+        { id: 0, label: "A-1", x: 235, y: 48, width: 64, height: 54, pressure: 20, safeMin: 50, safeMax: 74, sterilization: 0, sterilized: false },
+        { id: 1, label: "A-2", x: 235, y: 340, width: 64, height: 54, pressure: 28, safeMin: 50, safeMax: 74, sterilization: 0, sterilized: false },
+        { id: 2, label: "A-3", x: 555, y: 48, width: 64, height: 54, pressure: 15, safeMin: 52, safeMax: 75, sterilization: 0, sterilized: false }
+    ];
+
+    valves = [
+        { id: 0, x: 225, y: 145, radius: 16, autoclaveId: 0, state: 0 },
+        { id: 1, x: 225, y: 295, radius: 16, autoclaveId: 1, state: 0 },
+        { id: 2, x: 465, y: 215, radius: 16, autoclaveId: 2, state: 0 }
+    ];
+
+    hazards = [
+        { x: 280, y: 200, width: 28, height: 28, dx: 0, dy: 2.0, minY: 115, maxY: 315 },
+        { x: 420, y: 105, width: 28, height: 28, dx: 2.3, dy: 0, minX: 390, maxX: 520 },
+        { x: 460, y: 345, width: 28, height: 28, dx: 2.4, dy: 0, minX: 390, maxX: 660 }
+    ];
+
+    updateHUD();
+}
+
+// Update score and level information
+function updateHUD() {
